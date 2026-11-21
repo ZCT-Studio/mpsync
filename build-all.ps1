@@ -4,8 +4,8 @@
     为什么需要这个脚本：所有模块都不在 gradle.properties 里钉 org.gradle.java.home
     （刻意的：那会把某台机器的绝对路径写进工程，之前 modernMP 就是这么被一条失效路径卡住的；
     forge / neoforge 那八个模块从云端构建机带回来的 org.gradle.java.installations.paths
-    是同样的毛病，已经删掉）。本机 JAVA_HOME 指向 JDK 8，直接跑 gradlew 会在
-    "Gradle requires JVM 17 or later" 上停下，所以守护进程用的 JDK 由这里按模块指定。
+    是同样的毛病，已经删掉）。不同模块要求的 Gradle JVM 不同，所以守护进程用的 JDK
+    由这里按模块指定，不依赖调用 shell 的 JAVA_HOME。
 
     每个模块的 JDK 下限是被两件事同时卡住的：
       * Gradle 发行版 / 构建插件能接受的最高守护进程 JVM —— 1.20.1fabric 用 Gradle 8.8，
@@ -28,7 +28,7 @@
 param(
     [string]   $Task = 'build',
     [string[]] $Only = @(),
-    [string]   $DistDir = 'F:\donked\构建产物\服务端mod-mpsync',
+    [string]   $DistDir = (Join-Path $PSScriptRoot 'dist'),
     [switch]   $NoCollect,
     [switch]   $TestOnly,
     [switch]   $SkipTests,
@@ -38,9 +38,9 @@ param(
 $ErrorActionPreference = 'Continue'
 
 # 本机 JDK。换机器时只改这三行。
-$JDK17 = 'C:\Program Files\Java\jdk-17'
-$JDK21 = 'C:\Users\24914\.jdks\ms-21.0.12.1'
-$JDK25 = 'C:\Users\24914\.jdks\temurin-25.0.4.1'
+$JDK17 = 'D:\JDK17'
+$JDK21 = 'D:\JDK21'
+$JDK25 = 'D:\JDK25'
 
 # 模块 → 守护进程 JDK
 $targets = [ordered]@{

@@ -11,7 +11,7 @@ base {
 
 // repo.maven.apache.org 在本机既不能直连也不能走代理（同一 URL curl 却是 200，原因未查明），
 // 因此把所有 Maven Central 仓库（含 Loom 自己注入的 mavenCentral()）重写到阿里云镜像。
-// 与 C:/MUSIC 下各版本客户端工程用的是同一套写法。
+// 与 E:/MUSIC 下各版本客户端工程用的是同一套写法。
 def centralHosts = ['repo.maven.apache.org', 'repo1.maven.org', 'repo.maven.org'] as Set
 def retargetCentral = { repo ->
     if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository

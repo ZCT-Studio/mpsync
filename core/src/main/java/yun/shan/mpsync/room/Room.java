@@ -130,7 +130,7 @@ public final class Room {
     // 为什么串行而不是一次全发：一次全发确实最快，可「最快」和「最可信」不是一回事 ——
     // 先答先赢意味着一个手快的脚本贡献者会顶掉一个慢一点的会员答案，而本家会员直链更稳、
     // 不烧第三方额度、过期时间也更从容。串行多等的这几秒只在「上一层真的没人」时才付出。
-    // 层与层的判据表见 C:\MUSIC\docs\房间分层代解析-弃权-换平台救援-契约.md §3。
+    // 层与层的判据表见 E:\MUSIC\docs\房间分层代解析-弃权-换平台救援-契约.md §3。
     static final int ASK_SERVER_TOKEN = 0, ASK_MEMBER = 1, ASK_CONTRIBUTED_LX = 2,
             ASK_RESOLVABLE = 3, ASK_REQUESTER = 4, ASK_INSTALLED = 5, ASK_EVERYONE = 6;
     /** 最后一个层号 + 1，表示「没有下一层了」。 */

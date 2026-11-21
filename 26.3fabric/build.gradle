@@ -10,7 +10,7 @@ base {
     archivesName = project.archives_base_name
 }
 
-// central 在本机既不能直连也不能走代理，统一改写到阿里云（与 C:/MUSIC 各工程一致）。
+// central 在本机既不能直连也不能走代理，统一改写到阿里云（与 E:/MUSIC 各工程一致）。
 def centralHosts = ['repo.maven.apache.org', 'repo1.maven.org', 'repo.maven.org'] as Set
 def retargetCentral = { repo ->
     if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository

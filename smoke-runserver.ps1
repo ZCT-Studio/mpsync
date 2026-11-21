@@ -25,9 +25,9 @@ $ErrorActionPreference = 'Continue'
 $root = $PSScriptRoot
 
 # 与 build-all.ps1 同一套 JDK 映射。换机器时两个脚本一起改。
-$JDK17 = 'C:\Program Files\Java\jdk-17'
-$JDK21 = 'C:\Users\24914\.jdks\ms-21.0.12.1'
-$JDK25 = 'C:\Users\24914\.jdks\temurin-25.0.4.1'
+$JDK17 = 'D:\JDK17'
+$JDK21 = 'D:\JDK21'
+$JDK25 = 'D:\JDK25'
 
 $jdkOf = [ordered]@{
     '1.20.1fabric'    = $JDK17
