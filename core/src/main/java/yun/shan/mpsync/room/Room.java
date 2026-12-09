@@ -885,6 +885,9 @@ public final class Room {
      */
     private long advanceLead() {
         if (!mayAdvanceEarly()) return END_EPSILON_MS;
+        // 房间成员已上报档案但没有任何在线成员开启无缝交接时，不按 automixLeadMs 提前截断曲末；
+        // 全房都没报过档案（老客户端）时保留旧兜底行为。
+        if (anyoneReportedProfile() && !anyoneAutomixCapable()) return END_EPSILON_MS;
         long lead = cfg.automixLeadMs;
         if (lead <= 0L) return END_EPSILON_MS;
         return Math.min(lead, current.track.durationMs - END_EPSILON_MS - 1000L);
@@ -1047,6 +1050,14 @@ public final class Room {
         if (pr == null) return false;
         ClientProfile p = pr.get(uuid);
         return p != null && p.automixCapable;
+    }
+
+    /** 房间里有没有任何在线成员开启了无缝交接（已上报档案且 {@code automixCapable} 为真）。 */
+    private boolean anyoneAutomixCapable() {
+        for (Member m : members.values()) {
+            if (online(m.uuid) && analyzable(m.uuid)) return true;
+        }
+        return false;
     }
 
     /**

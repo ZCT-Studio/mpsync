@@ -329,8 +329,14 @@ class RoomAutomixAssignTest {
         room.seek(DURATION - 3_500L);      // 默认提前量 4000ms
         room.tick();
 
+        assertEquals(0, broadcasts(Proto.S_PLAY),
+                "全员关闭无缝切换时不按 automixLeadMs 提前 4 秒截断曲末");
+
+        room.seek(DURATION - 100L);        // 走到曲末 250ms 容差内
+        room.tick();
+
         assertEquals(1, broadcasts(Proto.S_PLAY),
-                "没人能算时绝不做假交叠：服务端到点换歌，行为与旧版一致");
+                "全员关闭无缝切换时走到曲末正常切下一首");
     }
 
     // ── 拒绝与超时：立刻改派 ──────────────────────────────────────────────────
