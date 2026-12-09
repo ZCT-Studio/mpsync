@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import yun.shan.mpsync.config.MpConfig;
 import yun.shan.mpsync.net.Net;
 import yun.shan.mpsync.net.Proto;
+import yun.shan.mpsync.presence.PresenceRegistry;
 import yun.shan.mpsync.room.RepeatMode;
 import yun.shan.mpsync.room.Room;
 import yun.shan.mpsync.room.Track;
@@ -185,5 +186,56 @@ class RoomAutomixLeadTest {
         JsonObject next = host.last(Proto.S_QUEUE).getAsJsonObject("next");
         assertNotNull(next, "元数据仍然要发 —— 客户端靠它重建曲目");
         assertFalse(next.has("url"), "没有可用链接时不许带 url");
+    }
+
+    // ── 全员关闭无缝切换时不提前截断 ───────────────────────────────────────────
+
+    @Test
+    void doesNotAdvanceEarlyWhenAllReportedMembersDisabledAutomix() {
+        PresenceRegistry presence = new PresenceRegistry();
+        room.setPresence(presence);
+        JsonObject off = new JsonObject();
+        off.addProperty("automixCapable", false);
+        off.addProperty("automixEngine", "");
+        presence.update(owner, off);
+
+        cfg.automixLeadMs = 4000L;
+        playingWithOneQueued();
+        host.clear();
+
+        // 距结束 3.5s（小于 automixLeadMs 4s）：全员已关闭无缝切换，不许提前 4 秒硬切。
+        room.seek(DURATION - 3_500L);
+        room.tick();
+        assertEquals(0, host.count(Proto.S_PLAY), "全员关闭无缝切换时不许按 automixLeadMs 提前截断");
+
+        // 走到正常曲末容差（250ms 内）才切下一首。
+        room.seek(DURATION - 100L);
+        room.tick();
+        assertEquals(1, host.count(Proto.S_PLAY), "曲末 250ms 内正常切下一首");
+    }
+
+    @Test
+    void advancesEarlyWhenAnyOnlineMemberEnabledAutomix() {
+        PresenceRegistry presence = new PresenceRegistry();
+        room.setPresence(presence);
+        JsonObject off = new JsonObject();
+        off.addProperty("automixCapable", false);
+        presence.update(owner, off);
+
+        UUID member = host.addPlayer("听众");
+        Net.markCapable(member);
+        room.join(member, "听众");
+        JsonObject on = new JsonObject();
+        on.addProperty("automixCapable", true);
+        on.addProperty("automixEngine", "dsp");
+        presence.update(member, on);
+
+        cfg.automixLeadMs = 4000L;
+        playingWithOneQueued();
+        host.clear();
+
+        room.seek(DURATION - 3_500L);
+        room.tick();
+        assertEquals(2, host.count(Proto.S_PLAY), "有在线成员开启无缝切换时照常提前交接（全房 2 人各收到 1 帧 S_PLAY）");
     }
 }
