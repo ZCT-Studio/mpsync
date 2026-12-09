@@ -6,7 +6,7 @@
 
 <sub>*Server-side listen-together rooms for Minecraft. Players queue songs from their in-game music player, everyone hears the same track at the same moment. Works with any platform the client supports. 7 MC versions × 5 server targets (Fabric / Forge / NeoForge / Paper / vanilla Java Agent).*</sub>
 
-[![版本](https://img.shields.io/badge/%E7%89%88%E6%9C%AC-1.4.2-e44050?style=flat-square&labelColor=2b2b33)](#安装)
+[![版本](https://img.shields.io/badge/%E7%89%88%E6%9C%AC-1.4.3-e44050?style=flat-square&labelColor=2b2b33)](#安装)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20%7C%201.21.1%20%7C%201.21.10%20%7C%201.21.11%20%7C%2026.1.2%20%7C%2026.2%20%7C%2026.3-3d8528?style=flat-square&labelColor=2b2b33)](#支持的游戏版本)
 [![加载器](https://img.shields.io/badge/%E5%8A%A0%E8%BD%BD%E5%99%A8-Fabric%20%7C%20Forge%20%7C%20NeoForge%20%7C%20Paper%20%7C%20Java%20Agent-7a4fd0?style=flat-square&labelColor=2b2b33)](#支持的游戏版本)
 [![协议](https://img.shields.io/badge/%E5%8D%8F%E8%AE%AE-%E5%BC%80%E6%94%BE%E6%8E%A5%E5%85%A5-2f7fd0?style=flat-square&labelColor=2b2b33)](docs/接入指南.md)
@@ -67,7 +67,7 @@
 原版 Java Agent 放在服务器可访问的位置，并在 `-jar` **之前**指定它，例如：
 
 ```sh
-java -javaagent:mpsync-1.21.1-javaagent-1.4.2.jar -jar server.jar nogui
+java -javaagent:mpsync-1.21.1-javaagent-1.4.3.jar -jar server.jar nogui
 ```
 
 将文件名换成实际下载的 jar（包括 Release 附带的模块前缀）。1.20.1 需要 Java 17 或更高版本，1.21.x 需要 Java 21 或更高版本，26.x 需要 Java 25 或更高版本。Agent 目前针对**对应版本的 Mojang 原版专用服务器**；Fabric、Forge、NeoForge、Paper 等服务端请使用对应平台的构建，Agent 与它们的兼容性尚未验证。不要把 Agent jar 放进 `mods/` 或 `plugins/` 当作插件加载。
