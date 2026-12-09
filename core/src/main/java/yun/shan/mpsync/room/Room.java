@@ -2548,9 +2548,14 @@ public final class Room {
         // 属于队首。带上它，客户端的歌单列表才能把「这一首的交接点已经算出来了」显示给用户 ——
         // 否则分析这件事在整个界面上完全不可见，用户只能从日志里猜。
         boolean headReady = current != null && current.automixPlan != null;
+        // 与 resolveLookahead() 共用同一前瞻窗：窗内已有新鲜直链的待播曲直接附带 url，
+        // 供客户端 MpRoomPrefetch 后台提前缓存队列前几首（包括刚插队的歌）；
+        // 窗外维持纯元数据，避免长歌单把整批签名直链在每一帧广播里重复传输。
+        int urlLead = Math.max(1, cfg.queueResolveLead);
         for (int index = 0; index < queue.size(); index++) {
             QueueEntry e = queue.get(index);
-            JsonObject o = e.toJson(false);
+            boolean includeUrl = index < urlLead && e.track.hasFreshUrl();
+            JsonObject o = e.toJson(includeUrl);
             if (index == 0 && headReady) o.addProperty("planReady", true);
             a.add(o);
         }
@@ -2561,8 +2566,8 @@ public final class Room {
      * 「下一首」的完整信息 —— 服务端提前把它连同直链发给全房，客户端据此提前下载并解码，
      * 房间换歌才不会出现「播完才发现要下载」的空档。这是房间内无缝交接的原料。
      *
-     * <p>只给队首一首，而且只在这一首确实有可用直链时才带 {@code url}；队列里其余条目继续走
-     * {@link #queueJson()} 的纯元数据，免得整份歌单的签名直链在每一帧歌单广播里重复传输。</p>
+     * <p>只给队首一首，而且只在这一首确实有可用直链时才带 {@code url}；队列前瞻窗内的其余
+     * 条目已在 {@link #queueJson()} 按需附带直链供提前缓存，窗外继续走纯元数据。</p>
      *
      * <p>单曲循环时下一首就是本曲（交叠到自己是无意义的，还会截掉自己的结尾），队列空时也
      * 没有「下一首」可言 —— 两种都返回 null。</p>
