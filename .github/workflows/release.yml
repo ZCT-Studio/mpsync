@@ -115,6 +115,11 @@ jobs:
     name: 建 Release 并上传
     needs: build
     runs-on: ubuntu-latest
+    env:
+      # 刻意不 checkout（下面每步都走 API），于是 gh 没有 .git 可用来推断仓库：
+      # `gh release create --generate-notes` 会去算「上一个 tag 到 HEAD」的提交列表，
+      # 没有仓库就报 `fatal: not a git repository`。显式给仓库名即可，不必为此多克隆一次。
+      GH_REPO: ${{ github.repository }}
     steps:
       # 刻意不 checkout：这一步只需要产物与 git ref 操作，全走 API。少一次克隆，也避开
       # 「浅克隆里 push tag」那类坑。
