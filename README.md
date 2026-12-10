@@ -23,7 +23,7 @@
 | 我是… | 去哪里 | 做什么 |
 | --- | --- | --- |
 | **玩家** | [MuoniumPlayer 客户端](https://github.com/zihe114514/MuoniumPlayer-multiversion) · [官网下载](https://melodifymc.cc.cd/) · [MC 百科](https://www.mcmod.cn/class/31323.html) | 装客户端 Mod，播放器里点歌、看词、建房进房 |
-| **服主** | 本仓库 [安装](#安装) | 装服务端组件，开全服房间 |
+| **服主** | 本仓库 [安装](#安装) · [更新日志](CHANGELOG.md) | 装服务端组件，开全服房间；升级前先看这一版改了什么 |
 | **其他 Mod 作者** | [docs/接入指南.md](docs/接入指南.md) | 按开放的线协议把你的客户端接入房间 —— 两个已验证实现可直接对照 |
 
 </div>
