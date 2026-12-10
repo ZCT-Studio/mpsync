@@ -40,6 +40,11 @@ run-*.log
 mirror-server.log*
 *.pid
 
+# 发版产物：本地打包好的交付目录与 zip（jar 已被上面的 *.jar 挡住，
+# 这里把同目录的 README.txt / SHA256SUMS.txt 和 zip 也一并排除，别误提交）
+mpsync-*-jars/
+mpsync-*.zip
+
 # 系统
 Thumbs.db
 desktop.ini

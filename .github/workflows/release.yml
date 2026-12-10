@@ -1,7 +1,11 @@
-# 发版：手动触发，构建 35 个模块并把 jar 挂到 GitHub Release。
+# 发版：手动触发，构建 35 个模块复核「这批源码真能编出 35 个 jar」，然后建一个 Release。
 #
-# 为什么只手动（而不是打 tag 自动跑）：自动发版意味着往 main 推一个 tag
-# 就会对外产出并上传 35 个 jar，
+# **jar 不上传到 Release。** 对外交付走网盘，Release 页只放网盘链接与本版更新日志。
+# 原因：35 个 jar 每版都挂在 Release 上会越堆越大，而服主要的是「一个能点的下载」，
+# 不是在一页里从 35 个同名文件里挑一个。构建照跑，是为了守住「同一份 core 编进
+# 35 套不同年代的工具链」这条不变量 —— 它的价值在构建本身，不在上传。
+#
+# 为什么只手动（而不是打 tag 自动跑）：自动发版意味着往 main 推一个 tag 就会对外产出，
 # 一旦某个模块在这天恰好因为上游抽风（Forge 的 sources 包、loom 快照、mods.toml 展开）
 # 编不过，发布就变成了「一半新一半旧」的产物 —— 而不同 core 版本的 jar 混在同一个房间里
 # 通信是它最怕的事（build-all.ps1 里那句「实测发生过」）。发版这一步留给人工按下去，
@@ -9,12 +13,13 @@
 #
 # 用法：
 #   1. 先把 35 个 gradle.properties 的版本号抬到同一个值（check-repo.ps1 会挡不一致）；
-#   2. Actions → release → Run workflow；
-#   3. version 填 1.4.0，tag 留空会自动建 v1.4.0；要挂到已有 tag 就填 tag。
+#   2. 在 CHANGELOG.md 里补上本版本那一节（发布正文从这里取，缺了会直接报错）；
+#   3. Actions → release → Run workflow；
+#   4. version 填 1.4.3，tag 留空会自动建 v1.4.3；要挂到已有 tag 就填 tag；
+#   5. 发布后把网盘链接补进 Release 说明的「网盘链接」那一行。
 #
-# 产物命名与 build-all.ps1 的汇总口径一致（`<模块>__<jar 名>`）：35 个 jar 平铺在一个
-# Release 页面里，1.21.1 与 1.21.11、forge 与 neoforge 很容易看混，模块前缀是唯一能一眼
-# 分清来源的东西。README 让服主「挑与服务器完全对应的那一个」，靠的就是这个名字。
+# 产物命名沿用 build-all.ps1 的汇总口径（`<模块>__<jar 名>`），只出现在 Actions 的
+# 产物列表与 step summary 里，不再作为 Release 附件。
 
 name: release
 
@@ -112,13 +117,13 @@ jobs:
       gradle: ${{ matrix.gradle }}
 
   publish:
-    name: 建 Release 并上传
+    name: 建 Release
     needs: build
     runs-on: ubuntu-latest
     env:
-      # 刻意不 checkout（下面每步都走 API），于是 gh 没有 .git 可用来推断仓库：
-      # `gh release create --generate-notes` 会去算「上一个 tag 到 HEAD」的提交列表，
-      # 没有仓库就报 `fatal: not a git repository`。显式给仓库名即可，不必为此多克隆一次。
+      # 刻意不 checkout（下面每步都走 API），于是 gh 没有 .git 可用来推断仓库，
+      # 所有 gh 命令都会报 `fatal: not a git repository`。显式给仓库名即可，
+      # 不必为此多克隆一次。（早先 `--generate-notes` 也是栽在这里。）
       GH_REPO: ${{ github.repository }}
     steps:
       # 刻意不 checkout：这一步只需要产物与 git ref 操作，全走 API。少一次克隆，也避开
@@ -206,7 +211,45 @@ jobs:
             exit 1
           fi
 
-      # 发布说明按版本号生成：从上一个 tag 到现在的提交 + 35 个产物的清单。
+      # 从 CHANGELOG.md 里取出本版本那一节，作为 Release 正文。
+      # 找不到就报错停下 —— 宁可让发版失败，也不要发一个正文空着、或错成上一版的 Release。
+      # 取 `## [1.4.3]` 到下一个 `## [` 之前的内容；跳过标题行、首尾空行和收尾的分隔线 `---`。
+      - name: 取出本版更新日志
+        run: |
+          set -euo pipefail
+          version='${{ inputs.version }}'
+          [ -f CHANGELOG.md ] || { echo "::error::仓库里没有 CHANGELOG.md"; exit 1; }
+          awk -v v="$version" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && index($0, "## [") == 1   { exit }
+            on                             { print }
+          ' CHANGELOG.md > raw.md
+          # 去掉首尾空行，以及收尾的那条分隔线（下一版本前的 `---` 会落进来）
+          awk '
+            { line[NR] = $0 }
+            END {
+              last = NR
+              while (last > 0 && (line[last] ~ /^[[:space:]]*$/ || line[last] == "---")) last--
+              first = 1
+              while (first <= last && line[first] ~ /^[[:space:]]*$/) first++
+              for (i = first; i <= last; i++) print line[i]
+            }
+          ' raw.md > section.md
+          if ! grep -q '[^[:space:]]' section.md; then
+            echo "::error::CHANGELOG.md 里没有 $version 这一节。先补更新日志再发版。"
+            exit 1
+          fi
+          { echo "**jar 不在本页，走网盘交付；本页只放网盘链接与更新日志。**"
+            echo
+            echo "> 网盘链接：（发布后补在这里）"
+            echo
+            echo "---"
+            echo
+            cat section.md; } > release-notes.md
+          echo "===== release-notes.md ====="
+          cat release-notes.md
+
+      # 建 Release。正文是上一步从 CHANGELOG.md 取出的本版更新日志（含网盘链接占位）。
       # 版本号带 v 前缀（用户填的是裸版本号，如 1.4.0）——仓库里已有的 1.3.0 tag 不带前缀，
       # 但这里从新版本起统一成 v 前缀，与 README 徽章、官网的写法一致。
       # --verify-tag：tag 必须在，绝不再让 gh 自己现造一个（那正是上面那一步要防的事）。
@@ -221,7 +264,10 @@ jobs:
           # 刻意不传 --latest：那个开关会把「日期最新」直接当成「版本最新」，而本仓完全可能
           # 事后给旧游戏版本补一个修复版（1.21.1 的补丁晚于 26.3 发），那时候「Latest」
           # 应该是谁由 GitHub 按版本号自己判，不该被这次发布强行改掉。
-          args=(--title "$tag" --generate-notes --verify-tag)
+          args=(--title "$tag" --verify-tag)
+          # 说明不用 --generate-notes：那一份是 PR 列表，服主看不懂。正文取 CHANGELOG.md
+          # 里本版本那一节（见上一步「取出本版更新日志」）。
+          args+=(--notes-file release-notes.md)
           # 写成 if 而不是 `[ ... ] && args+=(...)`：后者在条件不成立时**整条 AND-OR 列表**
           # 返回 1，配合上面的 set -e 会让这一步直接失败（draft 选 false 时必现）。
           if [ '${{ inputs.draft }}' = 'true' ]; then
@@ -229,13 +275,15 @@ jobs:
           fi
           gh release create "$tag" "${args[@]}"
 
-      - name: 上传 35 个 jar
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # 刻意**不**上传 jar。jar 统一走网盘交付，Release 页只留网盘链接与更新日志：
+      #   * GitHub 对单个 Release 的资产数与总体积有限制，35 个 jar 每版都挂上去会越堆越大；
+      #   * 服主要的是「一个能点的下载」，而不是在一页里从 35 个同名文件里挑一个。
+      # 构建仍然照跑 —— 这一步的意义是「这批源码真的能编出 35 个 jar」，与发不发出去无关。
+      - name: 汇总产物清单（仅记录，不上传）
         run: |
           set -euo pipefail
-          version='${{ inputs.version }}'
-          tag='${{ inputs.tag }}'
-          [ -n "$tag" ] || tag="v$version"
-          gh release upload "$tag" dist/*.jar --clobber
-          gh release view "$tag" --json assets --jq '.assets[].name'
+          echo "## 本次构建产物" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ls -1 dist >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "jar 不上传到 Release；请按仓库约定上传网盘后，把链接补进 Release 说明。" >> "$GITHUB_STEP_SUMMARY"
